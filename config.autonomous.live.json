@@ -1,0 +1,20 @@
+{
+  "mode": "autonomous",
+  "account": { "virtual_equity_start": "10000.00" },
+  "risk": {
+    "max_order_notional": "1.00",
+    "max_daily_notional": "10.00",
+    "min_order_notional": "1.00",
+    "max_position_pct": 0.02,
+    "max_drawdown_pct": 0.15,
+    "base_risk_fraction": 0.001,
+    "loss_scaling": { "enabled": true, "reduction_per_loss": 0.25, "max_reduction": 0.75 },
+    "stop_loss_pct": 0.05,
+    "allow_risk_reducing_when_paused": true
+  },
+  "data": { "max_quote_age_ms": 2000 },
+  "execution": {
+    "symbol_allow_list": ["AAPL", "MSFT"],
+    "trading_window": { "start": "09:35", "end": "15:55", "tz": "America/New_York" }
+  }
+}

@@ -1,0 +1,21 @@
+[Unit]
+Description=Robinhood SPY 0DTE tape miner (unattended data collection)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__WORKDIR__
+# npm runs the tsx daemon; STOP_DATE / SYMBOL / POLL_MS etc. default in code.
+# Override with additional Environment= lines if needed, e.g.:
+#   Environment=STOP_DATE=2026-08-31
+ExecStart=/usr/bin/npm run mine
+Restart=always
+RestartSec=10
+# Keep a rolling log next to the project.
+StandardOutput=append:__WORKDIR__/miner.log
+StandardError=append:__WORKDIR__/miner.log
+
+[Install]
+WantedBy=multi-user.target

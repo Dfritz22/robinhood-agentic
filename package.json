@@ -1,0 +1,30 @@
+{
+  "name": "robinhood-agentic-probe",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only connectivity probe for the Robinhood agentic MCP server. No trading logic.",
+  "scripts": {
+    "probe": "tsx src/probe.ts",
+    "schemas": "tsx src/dumpSchemas.ts",
+    "demo": "tsx src/app/paperDemo.ts",
+    "scenario": "tsx src/app/scenarioRunner.ts",
+    "preflight": "tsx src/app/preflight.ts",
+    "backtest": "tsx src/backtest/runBacktest.ts",
+    "backtest:options": "tsx src/backtest/runOptionBacktest.ts",
+    "mine": "tsx src/live/tapeDaemon.ts",
+    "record": "tsx src/live/tapeRecorder.ts",
+    "replay": "tsx src/live/replayTape.ts",
+    "overlay": "tsx src/live/overlayTrades.ts",
+    "test": "node --import tsx --test src/core/money.test.ts src/state/agentState.test.ts src/risk/riskModule.test.ts src/risk/stopLoss.test.ts src/app/executionService.test.ts src/app/reconciliation.test.ts src/app/controls.test.ts src/app/brokerCaps.test.ts src/app/agentRunner.test.ts src/app/driverLoop.test.ts src/journal/journal.test.ts src/ingestion/ingestion.test.ts src/ingestion/fillEvent.test.ts src/mcp/mcpBrokerClient.test.ts src/strategy/meanReversion.test.ts src/backtest/backtester.test.ts src/backtest/optionBacktester.test.ts src/backtest/creditSpread.test.ts src/strategy/indicators.test.ts src/backtest/trendBacktester.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
