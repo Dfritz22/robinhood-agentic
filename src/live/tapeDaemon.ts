@@ -17,6 +17,7 @@
  *   HOLIDAYS=YYYY-MM-DD,YYYY-MM-DD  (comma-separated market holidays to skip)
  */
 
+import { setMaxListeners } from "node:events";
 import { connectRobinhood, type RobinhoodConnection } from "../mcp/connection.js";
 import { etParts } from "../backtest/dayStructure.js";
 import { seedSpot, resolveChain, fetchTick, appendRow } from "./tape.js";
@@ -29,6 +30,10 @@ const WINGS = process.env.WINGS ? Number(process.env.WINGS) : 4;
 const OPEN = process.env.OPEN ?? "09:30";
 const CLOSE = process.env.CLOSE ?? "16:00";
 const RECENTER_MS = process.env.RECENTER_MS ? Number(process.env.RECENTER_MS) : 300_000;
+// Recycle the MCP connection on this cadence during RTH: the SDK's HTTP transport
+// leaks an abort listener per request onto a long-lived signal, so a fresh
+// connection releases the accumulated listeners (and refreshes the auth token).
+const RECYCLE_MS = process.env.RECYCLE_MS ? Number(process.env.RECYCLE_MS) : 1_800_000;
 const DATA_DIR = process.env.DATA_DIR ?? "data/tape";
 const HOLIDAYS = new Set((process.env.HOLIDAYS ?? "").split(",").map((s) => s.trim()).filter(Boolean));
 const IDLE_MS = 30_000;
@@ -42,6 +47,9 @@ const stamp = (): string => {
 };
 
 async function main(): Promise<void> {
+  // The MCP SDK adds an abort listener per request to a shared signal; bound by
+  // the periodic recycle below, but lift the cap so it never spams warnings.
+  setMaxListeners(0);
   let conn: RobinhoodConnection = await connectRobinhood({});
   let stop = false;
   process.on("SIGINT", () => {
@@ -64,9 +72,10 @@ async function main(): Promise<void> {
   let lastIdleLog = 0;
   let lastSpy: string | undefined;
   let sessionActive = false;
+  let lastRecycle = Date.now();
 
-  const reconnect = async (): Promise<void> => {
-    console.log(`[${stamp()}] reconnecting after ${consecErrors} consecutive errors...`);
+  const reconnect = async (reason: string): Promise<void> => {
+    console.log(`[${stamp()}] reconnecting (${reason})...`);
     try {
       await conn.close();
     } catch {
@@ -75,6 +84,7 @@ async function main(): Promise<void> {
     conn = await connectRobinhood({});
     refs = []; // force chain re-resolve on the new session
     consecErrors = 0;
+    lastRecycle = Date.now();
     console.log(`[${stamp()}] reconnected.`);
   };
 
@@ -131,7 +141,7 @@ async function main(): Promise<void> {
         lastRecenter = now;
       } catch (err) {
         consecErrors++;
-        if (consecErrors % 30 === 0) await reconnect();
+        if (consecErrors % 30 === 0) await reconnect(`${consecErrors} consecutive errors`);
         await sleep(Math.min(15_000, POLL_MS * consecErrors));
         continue;
       }
@@ -149,7 +159,7 @@ async function main(): Promise<void> {
       dayErrors++;
       consecErrors++;
       if (consecErrors === 5) console.error(`[${stamp()}] poll error: ${(err as Error).message}`);
-      if (consecErrors % 30 === 0) await reconnect();
+      if (consecErrors % 30 === 0) await reconnect(`${consecErrors} consecutive errors`);
       await sleep(Math.min(15_000, POLL_MS * consecErrors));
       continue;
     }
@@ -157,6 +167,11 @@ async function main(): Promise<void> {
     if (tickStart - lastHeartbeat >= 60_000) {
       console.log(`[${stamp()}] ${dayPolls} rows, ${dayErrors} errors, SPY $${lastSpy ?? "?"}, center ${center}`);
       lastHeartbeat = tickStart;
+    }
+
+    // Periodically recycle the connection to release leaked SDK abort listeners.
+    if (Date.now() - lastRecycle >= RECYCLE_MS) {
+      await reconnect("scheduled recycle");
     }
 
     const elapsed = Date.now() - tickStart;
