@@ -13,6 +13,7 @@
     "backtest": "tsx src/backtest/runBacktest.ts",
     "backtest:options": "tsx src/backtest/runOptionBacktest.ts",
     "mine": "tsx src/live/tapeDaemon.ts",
+    "auth": "tsx src/live/authRefresh.ts",
     "record": "tsx src/live/tapeRecorder.ts",
     "replay": "tsx src/live/replayTape.ts",
     "overlay": "tsx src/live/overlayTrades.ts",
